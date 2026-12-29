@@ -3,6 +3,8 @@ import { createOfflineSamples } from './samples.js';
 
 const viewer = document.getElementById('viewer');
 const themeBtn = document.getElementById('theme-toggle');
+const themeLabel = document.getElementById('theme-label');
+const themeIcon = document.getElementById('theme-icon');
 const sceneGroup = document.getElementById('scene-buttons');
 const statusFocus = document.getElementById('status-focus');
 const statusRenderer = document.getElementById('status-renderer');
@@ -11,6 +13,7 @@ const apertureInput = document.getElementById('aperture-input');
 const apertureOut = document.getElementById('aperture-out');
 const boostInput = document.getElementById('boost-input');
 const boostOut = document.getElementById('boost-out');
+const modeBokehBtn = document.getElementById('mode-bokeh');
 const splitBtn = document.getElementById('toggle-split');
 const fallbackBtn = document.getElementById('toggle-fallback');
 const splitPosGroup = document.getElementById('split-pos-group');
@@ -24,10 +27,14 @@ const snippetPre = document.getElementById('snippet');
 const copyBtn = document.getElementById('copy-snippet');
 const exportNote = document.getElementById('export-note');
 
+const SUN_SVG = '<circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="4.9" y1="4.9" x2="7.1" y2="7.1"></line><line x1="16.9" y1="16.9" x2="19.1" y2="19.1"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line><line x1="4.9" y1="19.1" x2="7.1" y2="16.9"></line><line x1="16.9" y1="7.1" x2="19.1" y2="4.9"></line>';
+const MOON_SVG = '<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>';
+
 const schemeMql = window.matchMedia('(prefers-color-scheme: light)');
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  themeBtn.textContent = theme === 'light' ? 'Light' : 'Dark';
+  themeLabel.textContent = theme === 'light' ? 'Light' : 'Dark';
+  themeIcon.innerHTML = theme === 'light' ? SUN_SVG : MOON_SVG;
 }
 applyTheme(schemeMql.matches ? 'light' : 'dark');
 schemeMql.addEventListener('change', (ev) => applyTheme(ev.matches ? 'light' : 'dark'));
@@ -56,34 +63,76 @@ function setExportNote(msg) {
   exportNote.hidden = !msg;
 }
 
+function syncFillTrack(input) {
+  const min = Number(input.min || 0);
+  const max = Number(input.max || 100);
+  const val = Number(input.value);
+  const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+  input.style.setProperty('--fill-pct', `${pct.toFixed(1)}%`);
+}
+
+function renderSnippet(attrs) {
+  snippetPre.textContent = '';
+  const open = document.createElement('span');
+  open.className = 'tok-tag';
+  open.textContent = '<optical-lens-blur';
+  snippetPre.append(open);
+  for (const [k, v] of attrs) {
+    snippetPre.append('\n  ');
+    const attr = document.createElement('span');
+    attr.className = 'tok-attr';
+    attr.textContent = v === null ? k : `${k}="${v}"`;
+    snippetPre.append(attr);
+  }
+  const close = document.createElement('span');
+  close.className = 'tok-tag';
+  close.textContent = '\n></optical-lens-blur>';
+  snippetPre.append(close);
+}
+
 function syncReadout() {
   const st = viewer.getState();
   const fText = formatFstop(st.aperture);
+  const boostPct = Math.round(st.highlightBoost * 100);
+  const splitPct = Math.round(st.splitPos * 100);
+
+  apertureInput.value = st.aperture.toFixed(1);
+  boostInput.value = String(boostPct);
+  splitPosInput.value = String(splitPct);
+  syncFillTrack(boostInput);
+  syncFillTrack(splitPosInput);
+
   apertureOut.value = fText;
-  boostOut.value = `${Math.round(st.highlightBoost * 100)}%`;
-  splitPosOut.value = `${Math.round(st.splitPos * 100)}%`;
-  statusFocus.textContent = `Focus: ${planeLabel(st.focusDepth)} ${Math.round(st.focusDepth * 100)}% · ${fText}`;
-  statusRenderer.textContent = st.renderer === 'webgl'
-    ? `webgl1 · ${st.depthMode === 'depth-map' ? 'depth' : 'analytic'}`
-    : `canvas2d · ${st.depthMode === 'depth-map' ? 'depth' : 'analytic'}`;
+  boostOut.value = `${boostPct}%`;
+  splitPosOut.value = `${splitPct}%`;
+
+  const modeIsAnalytic = usingFallback || st.depthMode === 'analytic-fallback';
+  modeBokehBtn.setAttribute('aria-pressed', String(!st.split && !modeIsAnalytic));
+  splitBtn.setAttribute('aria-pressed', String(st.split));
+  fallbackBtn.setAttribute('aria-pressed', String(modeIsAnalytic));
+  splitPosGroup.hidden = !st.split;
+
+  statusFocus.textContent = `Focus: ${planeLabel(st.focusDepth)} · ${fText}`;
+  const eng = st.renderer === 'webgl' ? 'WebGL' : 'Canvas 2D';
+  const depthTag = st.depthMode === 'depth-map' ? 'Depth' : 'Analytic';
+  statusRenderer.textContent = `${eng} · ${depthTag}`;
 
   const attrs = [
-    `src="./photo.jpg"`,
-    !usingFallback && (customDepthUrl || !customColorUrl) ? `depth-src="./depth.png"` : '',
-    `focus-x="${st.focusX.toFixed(2)}"`,
-    `focus-y="${st.focusY.toFixed(2)}"`,
-    `aperture="${st.aperture.toFixed(1)}"`,
-    `highlight-boost="${st.highlightBoost.toFixed(2)}"`,
-    st.split ? `split split-pos="${st.splitPos.toFixed(2)}"` : '',
-    `aspect="${viewer.aspect}"`,
-  ].filter(Boolean);
-  snippetPre.textContent = `<optical-lens-blur\n  ${attrs.join('\n  ')}\n></optical-lens-blur>`;
+    ['src', './photo.jpg'],
+    ...(!usingFallback && (customDepthUrl || !customColorUrl) ? [['depth-src', './depth.png']] : []),
+    ['focus-x', st.focusX.toFixed(2)],
+    ['focus-y', st.focusY.toFixed(2)],
+    ['aperture', st.aperture.toFixed(1)],
+    ['highlight-boost', st.highlightBoost.toFixed(2)],
+    ...(st.split ? [['split', null], ['split-pos', st.splitPos.toFixed(2)]] : []),
+    ['aspect', viewer.aspect],
+  ];
+  renderSnippet(attrs);
 }
 
 function selectSample(sample) {
   activeSample = sample;
   usingFallback = false;
-  fallbackBtn.setAttribute('aria-pressed', 'false');
   if (customColorUrl) {
     URL.revokeObjectURL(customColorUrl);
     customColorUrl = '';
@@ -98,8 +147,6 @@ function selectSample(sample) {
   viewer.removeAttribute('focus-depth');
   viewer.setAttribute('aperture', sample.aperture.toFixed(1));
   viewer.setAttribute('highlight-boost', sample.highlightBoost.toFixed(2));
-  apertureInput.value = sample.aperture.toFixed(1);
-  boostInput.value = String(Math.round(sample.highlightBoost * 100));
   viewer.setAttribute('depth-src', sample.depthSrc);
   viewer.setAttribute('src', sample.src);
 
@@ -129,11 +176,18 @@ boostInput.addEventListener('input', () => {
   syncReadout();
 });
 
+modeBokehBtn.addEventListener('click', () => {
+  viewer.split = false;
+  if (usingFallback) {
+    usingFallback = false;
+    const targetDepth = customDepthUrl || (!customColorUrl ? activeSample.depthSrc : '');
+    if (targetDepth) viewer.setAttribute('depth-src', targetDepth);
+  }
+  syncReadout();
+});
+
 splitBtn.addEventListener('click', () => {
-  const next = !viewer.split;
-  viewer.split = next;
-  splitBtn.setAttribute('aria-pressed', String(next));
-  splitPosGroup.hidden = !next;
+  viewer.split = !viewer.split;
   syncReadout();
 });
 
@@ -144,7 +198,6 @@ splitPosInput.addEventListener('input', () => {
 
 fallbackBtn.addEventListener('click', () => {
   usingFallback = !usingFallback;
-  fallbackBtn.setAttribute('aria-pressed', String(usingFallback));
   if (usingFallback) {
     viewer.removeAttribute('depth-src');
     viewer.clearDepthData();
@@ -167,7 +220,6 @@ colorInput.addEventListener('change', () => {
   customColorUrl = URL.createObjectURL(file);
   if (!customDepthUrl) {
     usingFallback = true;
-    fallbackBtn.setAttribute('aria-pressed', 'true');
     viewer.removeAttribute('depth-src');
     viewer.clearDepthData();
   }
@@ -187,7 +239,6 @@ depthInput.addEventListener('change', () => {
   if (customDepthUrl) URL.revokeObjectURL(customDepthUrl);
   customDepthUrl = URL.createObjectURL(file);
   usingFallback = false;
-  fallbackBtn.setAttribute('aria-pressed', 'false');
   viewer.setAttribute('depth-src', customDepthUrl);
   setExportNote('');
   syncReadout();
@@ -225,6 +276,12 @@ copyBtn.addEventListener('click', async () => {
   } catch {
     copyBtn.textContent = 'Select';
   }
+});
+
+const attrObserver = new MutationObserver(() => syncReadout());
+attrObserver.observe(viewer, {
+  attributes: true,
+  attributeFilter: ['aperture', 'highlight-boost', 'split', 'split-pos', 'focus-x', 'focus-y', 'focus-depth'],
 });
 
 viewer.addEventListener('lens-blur-ready', () => syncReadout());

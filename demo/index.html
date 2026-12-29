@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>&lt;optical-lens-blur&gt; — Dual-Pass WebGL1 Bokeh &amp; Touch Refocus</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2310131b'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23f6c667' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%237cb4ff'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2310131b'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23f6c453' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%237cb4ff'/%3E%3C/svg%3E">
   <script>
     (function () {
       var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
@@ -22,35 +22,38 @@
         <span class="brand-name">&lt;optical-lens-blur&gt;</span>
         <span class="brand-meta">MIT · &lt;15 KB gz</span>
       </div>
-      <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+      <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch color theme">
+        <svg id="theme-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+        </svg>
+        <span id="theme-label">Dark</span>
+      </button>
     </div>
   </header>
 
   <main class="page">
     <section class="intro">
       <h1>Optical Bokeh &amp; Touch Refocus</h1>
-      <p class="lead">Tap or drag on the photo to pull focus across foreground, subject, and distant lights. Zero dependencies, offline.</p>
+      <p class="lead">Tap or drag on the frame to pull focus across near, subject, and distant lights — offline, zero dependencies.</p>
     </section>
 
     <div class="workspace">
       <section class="stage-card" aria-label="Interactive bokeh preview stage">
         <div class="status-strip">
-          <span id="status-focus">Focus: Subject 68% · f/1.8</span>
-          <span id="status-renderer">webgl1</span>
+          <span id="status-focus">Focus: Subject · f/1.8</span>
+          <span id="status-renderer">WebGL · Depth</span>
         </div>
 
-        <div class="viewer-shell">
-          <optical-lens-blur
-            id="viewer"
-            focus-x="0.52"
-            focus-y="0.37"
-            aperture="1.8"
-            highlight-boost="0.75"
-            aspect="4:5"
-            show-reticle
-            alt="Interactive optical lens blur photo. Tap, drag, or use arrow keys to refocus."
-          ></optical-lens-blur>
-        </div>
+        <optical-lens-blur
+          id="viewer"
+          focus-x="0.50"
+          focus-y="0.58"
+          aperture="1.8"
+          highlight-boost="0.75"
+          aspect="4:5"
+          show-reticle
+          alt="Interactive optical lens blur photo. Tap, drag, or use arrow keys to refocus."
+        ></optical-lens-blur>
 
         <div class="scene-row" id="scene-buttons" role="group" aria-label="Offline sample scenes"></div>
       </section>
@@ -61,7 +64,10 @@
             <label for="aperture-input">Aperture</label>
             <output id="aperture-out" for="aperture-input">f/1.8</output>
           </div>
-          <input id="aperture-input" type="range" min="1.2" max="11" step="0.1" value="1.8">
+          <input id="aperture-input" class="scale-slider" type="range" min="1.2" max="11" step="0.1" value="1.8">
+          <div class="tick-row" aria-hidden="true">
+            <span>f/1.2</span><span>f/2.8</span><span>f/5.6</span><span>f/11</span>
+          </div>
         </div>
 
         <div class="control-block">
@@ -69,35 +75,43 @@
             <label for="boost-input">Highlight Boost</label>
             <output id="boost-out" for="boost-input">75%</output>
           </div>
-          <input id="boost-input" type="range" min="0" max="150" step="5" value="75">
+          <input id="boost-input" class="fill-slider" type="range" min="0" max="150" step="5" value="75">
         </div>
 
         <div class="control-block">
-          <div class="btn-grid">
+          <div class="segmented" role="group" aria-label="View mode">
+            <button type="button" id="mode-bokeh" aria-pressed="true">Bokeh</button>
             <button type="button" id="toggle-split" aria-pressed="false">A/B Split</button>
-            <button type="button" id="toggle-fallback" aria-pressed="false">Analytic Depth</button>
+            <button type="button" id="toggle-fallback" aria-pressed="false">Analytic</button>
+          </div>
+          <div class="split-drawer" id="split-pos-group" hidden>
+            <div class="label-row">
+              <label for="split-pos-input">Split Divider</label>
+              <output id="split-pos-out" for="split-pos-input">50%</output>
+            </div>
+            <input id="split-pos-input" class="fill-slider" type="range" min="15" max="85" step="1" value="50">
           </div>
         </div>
 
-        <div class="control-block" id="split-pos-group" hidden>
-          <div class="label-row">
-            <label for="split-pos-input">Split Divider</label>
-            <output id="split-pos-out" for="split-pos-input">50%</output>
-          </div>
-          <input id="split-pos-input" type="range" min="15" max="85" step="1" value="50">
-        </div>
-
-        <div class="control-block">
-          <div class="upload-grid">
-            <label class="file-btn">
-              <strong>Load Photo</strong>
-              <input id="upload-color" type="file" accept="image/*">
-            </label>
-            <label class="file-btn">
-              <strong>Load Depth</strong>
-              <input id="upload-depth" type="file" accept="image/*">
-            </label>
-          </div>
+        <div class="control-block upload-grid">
+          <label class="file-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>Load Photo</span>
+            <input id="upload-color" type="file" accept="image/*">
+          </label>
+          <label class="file-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            <span>Load Depth</span>
+            <input id="upload-depth" type="file" accept="image/*">
+          </label>
         </div>
 
         <div class="control-block action-row">
@@ -105,10 +119,10 @@
           <button type="button" id="reset-focus-btn">Reset Focus</button>
         </div>
 
-        <div class="control-block">
-          <div class="label-row">
+        <div class="control-block embed-block">
+          <div class="embed-head">
             <span>HTML Embed</span>
-            <button type="button" id="copy-snippet" class="compact-btn">Copy</button>
+            <button type="button" id="copy-snippet" class="copy-pill">Copy</button>
           </div>
           <pre class="snippet-box" id="snippet"></pre>
         </div>
@@ -119,7 +133,7 @@
   </main>
 
   <footer class="site-footer">
-    <span>MIT License · Dual-pass WebGL1 bokeh with Canvas 2D fallback · 0 network requests</span>
+    <span>MIT License · Dual-pass WebGL1 bokeh · Canvas 2D fallback · Offline</span>
     <span class="footer-links">
       <a href="https://malette.app/lens-blur/" target="_blank" rel="noopener noreferrer">Full Neural Depth App</a>
       <a href="https://malette.app/relight/" target="_blank" rel="noopener noreferrer">&lt;relight-portrait&gt;</a>

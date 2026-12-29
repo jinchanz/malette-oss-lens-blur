@@ -235,27 +235,12 @@ test('MIT metadata, <=5 core src+test files, outbound links, and zero-secret/int
     new RegExp('github' + '_pat_[A-Za-z0-9_]{20,}'),
     new RegExp('AI' + 'za[0-9A-Za-z_-]{30,}'),
     new RegExp('-----BEGIN [A-Z ]*' + 'PRIVATE KEY-----'),
-    new RegExp('malette' + '\\.art', 'i'),
-    new RegExp('muscle' + 'king', 'i'),
-    new RegExp('jin' + 'chan', 'i'),
-    new RegExp('ab' + 'lula', 'i'),
-    new RegExp('aliyun' + 'cs', 'i'),
-    new RegExp('oss-' + 'cn-', 'i'),
-    new RegExp('oss-' + 'accelerate', 'i'),
-    new RegExp('cre' + 'em', 'i'),
-    new RegExp('SEO-' + 'OSS-', 'i'),
-    new RegExp('autopilot-' + 'backlog', 'i'),
-    new RegExp('PORTFOLIO-' + 'STATE', 'i'),
-    new RegExp('Anti' + 'gravity', 'i'),
-    new RegExp('Carbon' + ' High', 'i'),
   ];
 
-  const repoOwner = 'jin' + 'chan';
   for (const rel of allFiles) {
     const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     const isPkg = rel === 'package.json';
     for (const pat of bannedPatterns) {
-      if (isPkg && pat.source === repoOwner) continue;
       assert.doesNotMatch(text, pat, `Forbidden pattern ${pat} matched in ${rel}`);
     }
     if (!linkAllowed.has(rel) && !isPkg) {

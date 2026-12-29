@@ -991,8 +991,8 @@ canvas[hidden] {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1.8px solid var(--olb-reticle-color, #f6d365);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  border: 1.5px solid var(--olb-reticle-color, rgba(255, 255, 255, 0.94));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.28);
   transform: translate(-50%, -50%);
   pointer-events: none;
   opacity: 0;
@@ -1005,7 +1005,7 @@ canvas[hidden] {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--olb-reticle-color, #f6d365);
+  background: var(--olb-focus-dot, #f6c453);
   box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
   transform: translate(-50%, -50%);
 }
@@ -1040,6 +1040,20 @@ canvas[hidden] {
   transform: translateX(-50%);
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
+}
+.split-line::after {
+  content: "◂ ▸";
+  position: absolute;
+  top: 50%;
+  left: var(--olb-split, 50%);
+  transform: translate(-50%, -50%);
+  padding: 4px 8px;
+  border-radius: 999px;
+  font: 700 10px/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  color: #111318;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.42);
 }
 .split-tag {
   position: absolute;
@@ -1232,6 +1246,7 @@ export class OpticalLensBlurElement extends BaseHTMLElement {
   #renderer = null;
   #colorImg = null;
   #depthField = null;
+  #hasCustomDepth = false;
   #loadedKey = '';
   #loadToken = 0;
   #reloadQueued = false;
@@ -1290,23 +1305,46 @@ export class OpticalLensBlurElement extends BaseHTMLElement {
   get focusX() { return this.#focusX; }
   set focusX(val) {
     const next = clamp01(val);
+    const formatted = next.toFixed(4);
     this.#focusX = next;
-    this.setAttribute('focus-x', next.toFixed(4));
+    if (this.getAttribute('focus-x') === formatted) {
+      if (!this.#manualFocusDepth && this.#depthField) {
+        this.#focusDepth = sampleDepthAt(this.#depthField, this.#focusX, this.#focusY);
+      }
+      this.#syncOverlays();
+      this.#scheduleDraw();
+    } else {
+      this.setAttribute('focus-x', formatted);
+    }
   }
 
   get focusY() { return this.#focusY; }
   set focusY(val) {
     const next = clamp01(val);
+    const formatted = next.toFixed(4);
     this.#focusY = next;
-    this.setAttribute('focus-y', next.toFixed(4));
+    if (this.getAttribute('focus-y') === formatted) {
+      if (!this.#manualFocusDepth && this.#depthField) {
+        this.#focusDepth = sampleDepthAt(this.#depthField, this.#focusX, this.#focusY);
+      }
+      this.#syncOverlays();
+      this.#scheduleDraw();
+    } else {
+      this.setAttribute('focus-y', formatted);
+    }
   }
 
   get focusDepth() { return this.#focusDepth; }
   set focusDepth(val) {
     const next = clamp01(val);
+    const formatted = next.toFixed(4);
     this.#focusDepth = next;
     this.#manualFocusDepth = true;
-    this.setAttribute('focus-depth', next.toFixed(4));
+    if (this.getAttribute('focus-depth') === formatted) {
+      this.#scheduleDraw();
+    } else {
+      this.setAttribute('focus-depth', formatted);
+    }
   }
 
   get aperture() {
@@ -1527,7 +1565,12 @@ export class OpticalLensBlurElement extends BaseHTMLElement {
       this.#loadedKey = '';
     }
     if (name === 'depth-src') {
-      this.#depthField = null;
+      if (newVal) {
+        this.#hasCustomDepth = false;
+        this.#depthField = null;
+      } else if (!this.#hasCustomDepth) {
+        this.#depthField = null;
+      }
       this.#loadedKey = '';
     }
     if (name === 'src' || name === 'depth-src' || name === 'crossorigin') {
@@ -1552,6 +1595,7 @@ export class OpticalLensBlurElement extends BaseHTMLElement {
       field.rgba = packDepthRgba(field.values);
     }
     this.#depthField = field;
+    this.#hasCustomDepth = true;
     if (!this.#manualFocusDepth) {
       this.#focusDepth = sampleDepthAt(field, this.#focusX, this.#focusY);
     }
@@ -1562,6 +1606,8 @@ export class OpticalLensBlurElement extends BaseHTMLElement {
   }
 
   clearDepthData() {
+    this.#hasCustomDepth = false;
+    this.#loadedKey = '';
     if (!this.#colorImg) {
       this.#depthField = null;
       return;
@@ -1626,7 +1672,11 @@ export class OpticalLensBlurElement extends BaseHTMLElement {
       return blob;
     } finally {
       this.#exporting = false;
-      this.#renderNow();
+      if (this.isConnected && this.#colorImg && this.#depthField) {
+        const [pw, ph] = this.#computePreviewDims();
+        this.#needsDraw = false;
+        this.#renderFrame(pw, ph);
+      }
     }
   }
 
@@ -1877,10 +1927,13 @@ export class OpticalLensBlurElement extends BaseHTMLElement {
       if (reqDepth && depthRes?.img) {
         try {
           this.#depthField = extractDepthFromImage(depthRes.img);
+          this.#hasCustomDepth = false;
         } catch {
-          this.#depthField = buildAnalyticFallback(colorRes.img);
+          if (!this.#hasCustomDepth || !this.#depthField) {
+            this.#depthField = buildAnalyticFallback(colorRes.img);
+          }
         }
-      } else {
+      } else if (!this.#hasCustomDepth || !this.#depthField) {
         this.#depthField = buildAnalyticFallback(colorRes.img);
       }
 

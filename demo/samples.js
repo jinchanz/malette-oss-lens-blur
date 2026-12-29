@@ -28,250 +28,318 @@ function writeDepthGrid(dw, dh, fn) {
 }
 
 function paintBokehLamp(ctx, x, y, r, coreColor, haloColor) {
-  const halo = ctx.createRadialGradient(x, y, 0, x, y, r * 2.2);
+  const halo = ctx.createRadialGradient(x, y, 0, x, y, r * 2.5);
   halo.addColorStop(0, coreColor);
   halo.addColorStop(0.28, haloColor);
   halo.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(x, y, r * 2.2, 0, Math.PI * 2);
+  ctx.arc(x, y, r * 2.5, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#fffdf7';
+  ctx.fillStyle = '#fffdf8';
   ctx.beginPath();
-  ctx.arc(x, y, Math.max(2, r * 0.44), 0, Math.PI * 2);
+  ctx.arc(x, y, Math.max(1.8, r * 0.42), 0, Math.PI * 2);
   ctx.fill();
 }
 
-function paintNightPortraitScene() {
+function paintNightLensScene() {
   const w = 640;
   const h = 800;
   const color = makeCanvas(w, h);
   const c = color.getContext('2d');
 
-  // Deep twilight sky gradient
-  const sky = c.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#0a1020');
-  sky.addColorStop(0.45, '#152038');
-  sky.addColorStop(0.75, '#1e2433');
-  sky.addColorStop(1, '#10131c');
+  // Deep atmospheric twilight sky gradient
+  const sky = c.createLinearGradient(0, 0, 0, 560);
+  sky.addColorStop(0, '#070b16');
+  sky.addColorStop(0.45, '#111b30');
+  sky.addColorStop(0.82, '#1d2538');
+  sky.addColorStop(1, '#12151f');
   c.fillStyle = sky;
   c.fillRect(0, 0, w, h);
 
-  // Distant dark city roofline silhouette & glowing windows
-  c.fillStyle = '#0e1424';
-  const blocks = [
-    [0, 290, 96, 510],
-    [90, 210, 88, 590],
-    [172, 260, 74, 540],
-    [390, 240, 84, 560],
-    [468, 175, 96, 625],
-    [556, 265, 84, 535],
+  // Layered distant cityscape silhouettes with crisp window grids (strong focus-flip signal)
+  const towers = [
+    [12, 195, 118, 390, '#0d1322', 26, 206, 4, 8, 22, 26],
+    [142, 250, 96, 330, '#10182b', 154, 266, 3, 6, 22, 24],
+    [418, 222, 102, 358, '#101728', 432, 240, 3, 7, 24, 26],
+    [528, 168, 102, 412, '#0b101e', 540, 186, 4, 9, 20, 26],
   ];
-  for (const [bx, by, bw, bh] of blocks) {
+  for (const [bx, by, bw, bh, fill, wx, wy, cols, rows, dx, dy] of towers) {
+    c.fillStyle = fill;
     c.fillRect(bx, by, bw, bh);
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        const hash = (r * 7 + col * 13 + bx) % 11;
+        if (hash < 3) continue;
+        c.fillStyle = hash % 3 === 0 ? '#ffd796' : hash % 3 === 1 ? '#b7e8ff' : '#ffe9be';
+        c.fillRect(wx + col * dx, wy + r * dy, 10, 14);
+      }
+    }
   }
 
-  // Crisp distant grid signage & point-light streetlamps (blooms into round bokeh discs)
+  // Far-plane city streetlamps & neon signage orbs (bloom into round optical discs)
   const lamps = [
-    [68, 148, 8.5, '#ffefc8', 'rgba(255, 184, 92, 0.72)'],
-    [128, 118, 6.5, '#d9f4ff', 'rgba(104, 210, 255, 0.7)'],
-    [186, 176, 7.5, '#ffe8ba', 'rgba(255, 166, 74, 0.72)'],
-    [108, 258, 5.5, '#ffd7a8', 'rgba(255, 128, 72, 0.65)'],
-    [54, 336, 7.0, '#d8f6ff', 'rgba(84, 214, 255, 0.72)'],
-    [164, 314, 6.0, '#fff3cf', 'rgba(255, 206, 110, 0.72)'],
-    [462, 134, 7.5, '#fff0cc', 'rgba(255, 186, 86, 0.75)'],
-    [536, 112, 8.0, '#d6f5ff', 'rgba(116, 216, 255, 0.72)'],
-    [584, 198, 6.5, '#ffe0b2', 'rgba(255, 148, 72, 0.72)'],
-    [496, 264, 6.0, '#fff2cb', 'rgba(255, 214, 108, 0.7)'],
-    [572, 326, 7.5, '#ffd1dc', 'rgba(255, 116, 152, 0.68)'],
-    [452, 354, 5.5, '#d7f4ff', 'rgba(92, 205, 255, 0.68)'],
-    [118, 434, 6.0, '#ffe8be', 'rgba(255, 174, 78, 0.68)'],
-    [544, 428, 6.5, '#fff3d4', 'rgba(255, 204, 118, 0.68)'],
+    [58, 126, 9, '#fff0c7', 'rgba(255, 178, 78, 0.78)'],
+    [124, 96, 6.5, '#d6f4ff', 'rgba(92, 205, 255, 0.74)'],
+    [194, 152, 8, '#ffe6b5', 'rgba(255, 158, 66, 0.76)'],
+    [282, 118, 6, '#ffd2de', 'rgba(255, 110, 148, 0.70)'],
+    [358, 168, 7, '#d9f5ff', 'rgba(104, 214, 255, 0.72)'],
+    [452, 116, 8.5, '#fff2cc', 'rgba(255, 190, 92, 0.78)'],
+    [522, 92, 7.5, '#ffd7e2', 'rgba(255, 118, 162, 0.70)'],
+    [590, 148, 8.5, '#fff0c7', 'rgba(255, 174, 72, 0.76)'],
+    [76, 368, 7.5, '#d8f6ff', 'rgba(84, 214, 255, 0.75)'],
+    [562, 378, 8, '#ffe8bc', 'rgba(255, 168, 78, 0.75)'],
+    [216, 232, 6, '#fff3cf', 'rgba(255, 210, 110, 0.72)'],
+    [418, 306, 6.5, '#d7f4ff', 'rgba(92, 205, 255, 0.70)'],
   ];
   for (const [lx, ly, lr, core, halo] of lamps) {
     paintBokehLamp(c, lx, ly, lr, core, halo);
   }
 
-  // Crisp tiny architectural window lights to amplify edge-sharpness measurement on refocus
-  for (let row = 0; row < 5; row++) {
-    for (let col = 0; col < 3; col++) {
-      c.fillStyle = (row + col) % 2 === 0 ? '#ffe1a8' : '#bceeff';
-      c.fillRect(102 + col * 20, 232 + row * 24, 9, 13);
-      c.fillRect(486 + col * 22, 198 + row * 24, 9, 13);
+  // Wet dark basalt tabletop / ledge receding toward horizon
+  const ledge = c.createLinearGradient(0, 520, 0, h);
+  ledge.addColorStop(0, '#181e2c');
+  ledge.addColorStop(0.28, '#141822');
+  ledge.addColorStop(1, '#090b10');
+  c.fillStyle = ledge;
+  c.fillRect(0, 520, w, h - 520);
+
+  // Subtle wet colored reflections on stone surface
+  const refA = c.createRadialGradient(130, 610, 10, 130, 610, 145);
+  refA.addColorStop(0, 'rgba(92, 198, 255, 0.22)');
+  refA.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = refA;
+  c.fillRect(0, 520, 320, 240);
+  const refB = c.createRadialGradient(512, 608, 10, 512, 608, 150);
+  refB.addColorStop(0, 'rgba(255, 180, 92, 0.25)');
+  refB.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = refB;
+  c.fillRect(320, 520, 320, 240);
+
+  // Soft contact shadow under rangefinder camera
+  const shadow = c.createRadialGradient(320, 588, 30, 320, 594, 210);
+  shadow.addColorStop(0, 'rgba(0,0,0,0.85)');
+  shadow.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = shadow;
+  c.fillRect(100, 540, 440, 110);
+
+  // Camera body chassis
+  const bodyGrad = c.createLinearGradient(136, 336, 136, 566);
+  bodyGrad.addColorStop(0, '#2a303c');
+  bodyGrad.addColorStop(0.18, '#171a22');
+  bodyGrad.addColorStop(0.82, '#13161d');
+  bodyGrad.addColorStop(1, '#252b36');
+  c.fillStyle = bodyGrad;
+  c.beginPath();
+  c.roundRect(142, 344, 356, 224, 22);
+  c.fill();
+
+  // Brushed titanium top plate bevel
+  const topPlate = c.createLinearGradient(142, 322, 498, 384);
+  topPlate.addColorStop(0, '#c8d0dc');
+  topPlate.addColorStop(0.45, '#8994a5');
+  topPlate.addColorStop(0.8, '#b8c1cf');
+  topPlate.addColorStop(1, '#6c7687');
+  c.fillStyle = topPlate;
+  c.beginPath();
+  c.roundRect(142, 322, 356, 58, [20, 20, 4, 4]);
+  c.fill();
+
+  // Shutter dial & hot-shoe micro details
+  c.fillStyle = '#aeb6c4';
+  c.fillRect(178, 308, 44, 16);
+  c.fillStyle = '#d3dae4';
+  c.fillRect(284, 304, 72, 18);
+  c.fillStyle = '#1f2530';
+  c.fillRect(298, 308, 44, 10);
+  c.fillStyle = '#8b95a5';
+  c.fillRect(422, 302, 42, 22);
+  c.fillStyle = '#e8b960';
+  c.beginPath();
+  c.arc(443, 313, 6, 0, Math.PI * 2);
+  c.fill();
+
+  // Rangefinder viewfinder window with optical coating tint
+  c.fillStyle = '#0c1119';
+  c.strokeStyle = '#6f798c';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.roundRect(166, 336, 48, 28, 6);
+  c.fill();
+  c.stroke();
+  const vfGlint = c.createLinearGradient(168, 338, 212, 362);
+  vfGlint.addColorStop(0, 'rgba(130, 208, 255, 0.55)');
+  vfGlint.addColorStop(0.5, 'rgba(255, 255, 255, 0.10)');
+  vfGlint.addColorStop(1, 'rgba(180, 118, 255, 0.35)');
+  c.fillStyle = vfGlint;
+  c.beginPath();
+  c.roundRect(170, 340, 40, 20, 4);
+  c.fill();
+
+  // Leatherette micro-grain texture on body sides (high-frequency detail)
+  c.fillStyle = 'rgba(255, 255, 255, 0.05)';
+  for (let y = 392; y < 556; y += 6) {
+    for (let x = 152; x < 488; x += 6) {
+      if (Math.hypot(x - 320, y - 466) < 126) continue;
+      c.fillRect(x + ((y / 6) % 2) * 3, y, 2.2, 2.2);
     }
   }
 
-  // Wet street perspective reflections
-  const road = c.createLinearGradient(0, 480, 0, h);
-  road.addColorStop(0, '#171d2c');
-  road.addColorStop(1, '#090c14');
-  c.fillStyle = road;
-  c.fillRect(0, 500, w, 300);
-
-  // Mid-ground tack-sharp studio portrait subject (depth ~0.64)
-  const coat = c.createLinearGradient(w * 0.25, 455, w * 0.75, h);
-  coat.addColorStop(0, '#2a3449');
-  coat.addColorStop(0.5, '#1d2433');
-  coat.addColorStop(1, '#121722');
-  c.fillStyle = coat;
+  // Crimson tally dot
+  c.fillStyle = '#c83438';
   c.beginPath();
-  c.moveTo(w * 0.19, h);
-  c.quadraticCurveTo(w * 0.25, 496, w * 0.52, 474);
-  c.quadraticCurveTo(w * 0.79, 496, w * 0.85, h);
-  c.closePath();
+  c.arc(462, 412, 8.5, 0, Math.PI * 2);
   c.fill();
 
-  // Crisp foreground architectural signage/frames inside focal plane (high edge density)
-  c.strokeStyle = 'rgba(245, 224, 178, 0.55)';
-  c.lineWidth = 2;
+  // Protruding 50mm f/1.4 multi-element lens barrel
+  const cx = 320;
+  const cy = 468;
+  const outer = c.createLinearGradient(cx - 126, cy - 126, cx + 126, cy + 126);
+  outer.addColorStop(0, '#3a4250');
+  outer.addColorStop(0.5, '#11141a');
+  outer.addColorStop(1, '#2f3644');
+  c.fillStyle = outer;
   c.beginPath();
-  c.moveTo(w * 0.44, 495);
-  c.lineTo(w * 0.52, 598);
-  c.lineTo(w * 0.60, 495);
+  c.arc(cx, cy, 126, 0, Math.PI * 2);
+  c.fill();
+
+  // Machined knurling teeth around perimeter
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    c.strokeStyle = i % 2 === 0 ? 'rgba(232, 238, 248, 0.36)' : 'rgba(0, 0, 0, 0.65)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * 116, cy + Math.sin(a) * 116);
+    c.lineTo(cx + Math.cos(a) * 125, cy + Math.sin(a) * 125);
+    c.stroke();
+  }
+
+  // Brushed brass accent ring
+  c.strokeStyle = '#d4a657';
+  c.lineWidth = 3.5;
+  c.beginPath();
+  c.arc(cx, cy, 108, 0, Math.PI * 2);
   c.stroke();
 
-  c.fillStyle = '#dce2f0';
+  // Engraved matte ring with f-stop scale marks
+  c.fillStyle = '#101319';
   c.beginPath();
-  c.moveTo(w * 0.46, 482);
-  c.lineTo(w * 0.52, 578);
-  c.lineTo(w * 0.58, 482);
-  c.closePath();
+  c.arc(cx, cy, 104, 0, Math.PI * 2);
   c.fill();
 
-  // Neck
-  c.fillStyle = '#c89276';
-  c.beginPath();
-  c.roundRect(w * 0.46, 392, w * 0.12, 108, 18);
-  c.fill();
+  c.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const stops = ['1.4', '2', '2.8', '4', '5.6', '8', '11'];
+  stops.forEach((txt, idx) => {
+    const ang = -Math.PI * 0.78 + idx * 0.27;
+    c.fillStyle = idx === 0 ? '#f6c453' : '#e4eaf4';
+    c.fillText(txt, cx + Math.cos(ang) * 90, cy + Math.sin(ang) * 90);
+  });
+  c.fillStyle = '#c8d2e2';
+  c.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  c.fillText('50MM  1:1.4  ASPHERICAL', cx, cy + 89);
 
-  // Hair volume behind head with subtle cyan/amber rim light
-  c.fillStyle = '#211c1d';
-  c.beginPath();
-  c.ellipse(w * 0.52, 272, 118, 128, 0, 0, Math.PI * 2);
-  c.fill();
-
-  // Warm key rim on left cheek edge, cool rim on right edge
-  const faceRimL = c.createRadialGradient(w * 0.42, 304, 16, w * 0.52, 306, 112);
-  faceRimL.addColorStop(0, '#f3c6a6');
-  faceRimL.addColorStop(0.62, '#d59a7a');
-  faceRimL.addColorStop(1, '#9c6852');
-  c.fillStyle = faceRimL;
-  c.beginPath();
-  c.ellipse(w * 0.52, 306, 94, 112, 0, 0, Math.PI * 2);
-  c.fill();
-
-  // Crisp facial features & specular eye catchlights
-  c.strokeStyle = 'rgba(46, 28, 24, 0.85)';
-  c.lineWidth = 4.5;
-  c.lineCap = 'round';
-  for (const dir of [-1, 1]) {
+  for (const r of [76, 68, 60, 52]) {
+    c.strokeStyle = r === 76 ? '#4e5668' : 'rgba(255, 255, 255, 0.14)';
+    c.lineWidth = r === 76 ? 2 : 1;
     c.beginPath();
-    c.moveTo(w * (0.52 + dir * 0.032), 278);
-    c.quadraticCurveTo(w * (0.52 + dir * 0.068), 266, w * (0.52 + dir * 0.098), 280);
+    c.arc(cx, cy, r, 0, Math.PI * 2);
     c.stroke();
+  }
 
-    c.fillStyle = '#f8f9fc';
+  // Multi-coated sapphire front lens element
+  const glass = c.createRadialGradient(cx - 18, cy - 22, 6, cx, cy, 62);
+  glass.addColorStop(0, '#1d3948');
+  glass.addColorStop(0.32, '#0d1a28');
+  glass.addColorStop(0.68, '#090d16');
+  glass.addColorStop(1, '#19142c');
+  c.fillStyle = glass;
+  c.beginPath();
+  c.arc(cx, cy, 60, 0, Math.PI * 2);
+  c.fill();
+
+  c.fillStyle = 'rgba(114, 232, 212, 0.42)';
+  c.beginPath();
+  c.ellipse(cx - 22, cy - 22, 20, 9, -0.68, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = 'rgba(214, 134, 255, 0.34)';
+  c.beginPath();
+  c.ellipse(cx + 22, cy + 20, 16, 7, -0.68, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = 'rgba(255, 250, 235, 0.80)';
+  c.beginPath();
+  c.arc(cx - 28, cy - 18, 4.5, 0, Math.PI * 2);
+  c.fill();
+
+  c.strokeStyle = 'rgba(180, 198, 224, 0.25)';
+  c.lineWidth = 1.4;
+  c.beginPath();
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const x = cx + Math.cos(a) * 34;
+    const y = cy + Math.sin(a) * 34;
+    if (i === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+  }
+  c.closePath();
+  c.stroke();
+
+  // Specular rain droplets on stone ledge
+  const drops = [
+    [182, 604, 4.5], [228, 628, 3.2], [292, 616, 5], [386, 618, 4], [448, 600, 3.6], [148, 594, 3],
+  ];
+  for (const [dx, dy, dr] of drops) {
+    c.fillStyle = 'rgba(220, 238, 255, 0.26)';
     c.beginPath();
-    c.ellipse(w * (0.52 + dir * 0.065), 298, 13, 7, 0, 0, Math.PI * 2);
+    c.ellipse(dx, dy, dr * 1.4, dr * 0.78, 0, 0, Math.PI * 2);
     c.fill();
-
-    c.fillStyle = '#252126';
+    c.fillStyle = 'rgba(255, 255, 255, 0.85)';
     c.beginPath();
-    c.arc(w * (0.52 + dir * 0.065), 298, 6.2, 0, Math.PI * 2);
-    c.fill();
-
-    c.fillStyle = '#ffffff';
-    c.beginPath();
-    c.arc(w * (0.52 + dir * 0.065) - 2, 295.5, 2.2, 0, Math.PI * 2);
+    c.arc(dx - dr * 0.4, dy - dr * 0.22, dr * 0.34, 0, Math.PI * 2);
     c.fill();
   }
 
-  // Eyeglass rim (high-contrast optical plane indicator)
-  c.strokeStyle = '#f2c879';
-  c.lineWidth = 3.2;
-  c.beginPath();
-  c.roundRect(w * 0.52 - 64, 283, 46, 30, 8);
-  c.roundRect(w * 0.52 + 18, 283, 46, 30, 8);
-  c.moveTo(w * 0.52 - 18, 296);
-  c.lineTo(w * 0.52 + 18, 296);
-  c.stroke();
-
-  c.strokeStyle = 'rgba(130, 74, 58, 0.52)';
-  c.lineWidth = 2.6;
-  c.beginPath();
-  c.moveTo(w * 0.52, 304);
-  c.lineTo(w * 0.52 - 4, 344);
-  c.lineTo(w * 0.52 + 7, 348);
-  c.stroke();
-
-  c.fillStyle = '#b96963';
-  c.beginPath();
-  c.ellipse(w * 0.52, 376, 22, 8.5, 0, 0, Math.PI * 2);
-  c.fill();
-
-  // Near-field foreground occluder (warm lantern & leaf corner, depth ~0.94)
-  const leafGrad = c.createLinearGradient(0, 560, 190, h);
-  leafGrad.addColorStop(0, '#2a4a3d');
-  leafGrad.addColorStop(1, '#12211d');
+  // Near-field foreground occluders (softly feathered outward with zero gray halo)
+  const leafGrad = c.createLinearGradient(0, 620, 150, h);
+  leafGrad.addColorStop(0, '#285240');
+  leafGrad.addColorStop(1, '#0e1e18');
   c.fillStyle = leafGrad;
   c.beginPath();
-  c.moveTo(-10, h + 10);
-  c.quadraticCurveTo(32, 608, 178, 636);
-  c.quadraticCurveTo(106, 738, 134, h + 10);
+  c.moveTo(-12, h + 10);
+  c.quadraticCurveTo(22, 636, 150, 668);
+  c.quadraticCurveTo(88, 742, 114, h + 10);
   c.closePath();
   c.fill();
 
-  paintBokehLamp(c, 584, 650, 26, '#ffe5a3', 'rgba(255, 168, 72, 0.85)');
-  c.strokeStyle = '#ffcf7d';
-  c.lineWidth = 3;
-  c.beginPath();
-  c.arc(584, 650, 28, 0, Math.PI * 2);
-  c.stroke();
+  paintBokehLamp(c, 580, 694, 24, '#ffe8ad', 'rgba(255, 168, 68, 0.86)');
 
   // Matched smooth multi-plane depth map (white = near, black = far)
   const depthSrc = writeDepthGrid(160, 200, (nx, ny) => {
-    let z = 0.08 + 0.14 * Math.max(0, (ny - 0.56) / 0.44);
-
-    // Distant buildings slightly closer than sky
-    if (
-      (nx < 0.27 && ny > 0.26) ||
-      (nx > 0.72 && ny > 0.22)
-    ) {
-      z = Math.max(z, 0.19);
+    let z = 0.08 + 0.14 * Math.max(0, (ny - 0.60) / 0.40);
+    if ((nx < 0.38 && ny > 0.24 && ny < 0.66) || (nx > 0.64 && ny > 0.21 && ny < 0.66)) {
+      z = Math.max(z, 0.18);
     }
-
-    // Mid-ground portrait torso
-    if (ny > 0.58) {
-      const tx = (nx - 0.52) / 0.33;
-      const ty = (ny - 0.96) / 0.38;
-      const tr2 = tx * tx + ty * ty;
-      if (tr2 < 1) {
-        z = Math.max(z, 0.62 + 0.06 * Math.sqrt(1 - tr2));
-      }
+    if (ny > 0.65) {
+      z = Math.max(z, 0.56 + 0.10 * ((ny - 0.65) / 0.35));
     }
-
-    // Mid-ground portrait head & neck
-    const hx = (nx - 0.52) / 0.18;
-    const hy = (ny - 0.36) / 0.185;
-    const hr2 = hx * hx + hy * hy;
-    if (hr2 < 1) {
-      z = Math.max(z, 0.63 + 0.06 * Math.sqrt(1 - hr2));
+    if (nx >= 0.21 && nx <= 0.79 && ny >= 0.39 && ny <= 0.72) {
+      z = Math.max(z, 0.63);
     }
-    if (ny > 0.47 && ny < 0.64 && Math.abs(nx - 0.52) < 0.08) {
-      z = Math.max(z, 0.62);
+    const lx = (nx - 0.5) / 0.20;
+    const ly = (ny - 0.585) / 0.16;
+    const lr2 = lx * lx + ly * ly;
+    if (lr2 < 1) {
+      z = Math.max(z, 0.65 + 0.04 * Math.sqrt(1 - lr2));
     }
-
-    // Near-field foreground foliage (left lower corner)
-    const lx = nx / 0.29;
-    const ly = (ny - 0.78) / 0.26;
-    if (lx < 1 && ly > 0 && lx * lx + (1 - ly) * (1 - ly) < 0.92) {
+    const fx = nx / 0.25;
+    const fy = (ny - 0.82) / 0.20;
+    if (fx < 1 && fy > 0 && fx * fx + (1 - fy) * (1 - fy) < 0.90) {
       z = Math.max(z, 0.94);
     }
-
-    // Near-field foreground warm lantern (right lower corner)
-    const gx = (nx - 0.912) / 0.095;
-    const gy = (ny - 0.812) / 0.085;
+    const gx = (nx - 0.905) / 0.10;
+    const gy = (ny - 0.867) / 0.085;
     if (gx * gx + gy * gy < 1) {
       z = Math.max(z, 0.96);
     }
@@ -279,11 +347,11 @@ function paintNightPortraitScene() {
   });
 
   return {
-    id: 'night-portrait',
-    label: 'Night Bokeh',
+    id: 'night-lens',
+    label: 'Night Lens',
     aspect: '4:5',
-    focusX: 0.52,
-    focusY: 0.37,
+    focusX: 0.50,
+    focusY: 0.58,
     aperture: 1.8,
     highlightBoost: 0.75,
     src: color.toDataURL('image/png'),
@@ -291,71 +359,75 @@ function paintNightPortraitScene() {
   };
 }
 
-function paintDioramaScene() {
+function paintHarborPierScene() {
   const w = 800;
   const h = 500;
   const color = makeCanvas(w, h);
   const c = color.getContext('2d');
 
-  // Sunset harbor sky
   const sky = c.createLinearGradient(0, 0, 0, h * 0.48);
-  sky.addColorStop(0, '#1f314d');
-  sky.addColorStop(0.65, '#4c5f7d');
-  sky.addColorStop(1, '#c89b7e');
+  sky.addColorStop(0, '#182b47');
+  sky.addColorStop(0.6, '#485e7e');
+  sky.addColorStop(1, '#d39f7e');
   c.fillStyle = sky;
   c.fillRect(0, 0, w, h * 0.48);
 
-  // Harbor water & sunlit pier plane
   const water = c.createLinearGradient(0, h * 0.45, 0, h);
-  water.addColorStop(0, '#2c4c63');
-  water.addColorStop(0.35, '#2b4454');
-  water.addColorStop(1, '#3b3c41');
+  water.addColorStop(0, '#27465c');
+  water.addColorStop(0.45, '#1d3647');
+  water.addColorStop(1, '#262b33');
   c.fillStyle = water;
   c.fillRect(0, h * 0.45, w, h * 0.55);
 
-  // Distant harbor lighthouse beacons
-  for (const [bx, by, br] of [[118, 178, 5], [220, 198, 4], [588, 168, 5.5], [692, 188, 4.5]]) {
-    paintBokehLamp(c, bx, by, br, '#fff6da', 'rgba(255, 200, 118, 0.75)');
+  c.fillStyle = 'rgba(255, 224, 174, 0.18)';
+  for (let i = 0; i < 24; i++) {
+    const wy = 246 + i * 3.5;
+    c.fillRect(60 + (i * 97) % 620, wy, 28 + (i % 5) * 14, 1.8);
   }
 
-  // Midground terracotta viaduct & brass miniature tram
-  c.fillStyle = '#a8644c';
+  for (const [bx, by, br] of [[118, 176, 5.5], [220, 198, 4.5], [588, 166, 6], [692, 188, 5]]) {
+    paintBokehLamp(c, bx, by, br, '#fff6da', 'rgba(255, 200, 118, 0.78)');
+  }
+
+  c.fillStyle = '#9f5e47';
   c.fillRect(0, h * 0.42, w, 64);
+  c.fillStyle = '#b97458';
+  c.fillRect(0, h * 0.42, w, 8);
   for (let i = 0; i < 8; i++) {
-    c.fillStyle = '#253c4d';
+    c.fillStyle = '#203647';
     c.beginPath();
     c.arc(54 + i * 100, h * 0.55, 28, Math.PI, 0);
     c.fill();
   }
 
-  c.fillStyle = '#e2b561';
+  c.fillStyle = '#e0b05c';
   c.beginPath();
   c.roundRect(268, h * 0.34, 240, 44, 8);
   c.fill();
+  c.fillStyle = '#9d6c2d';
+  c.fillRect(268, h * 0.405, 240, 6);
   c.fillStyle = '#fff5cf';
   for (let i = 0; i < 6; i++) {
-    c.fillRect(284 + i * 36, h * 0.365, 24, 18);
+    c.fillRect(284 + i * 36, h * 0.365, 24, 17);
   }
 
-  // Foreground timber deck slats
   for (let y = h * 0.62; y < h; y += 22) {
     c.fillStyle = y % 44 === 0 ? '#5b4c42' : '#4a3d35';
     c.fillRect(0, y, w, 20);
   }
-  c.fillStyle = '#2d241f';
+  c.fillStyle = '#261f1b';
   for (let i = 0; i < 10; i++) {
     c.fillRect(i * 88, h * 0.68, 8, h * 0.32);
   }
 
   const depthSrc = writeDepthGrid(200, 125, (_nx, ny) => {
-    // Continuous tilt-shift ground plane ramp (far top -> near bottom)
     if (ny < 0.34) return 0.10;
     return 0.12 + 0.84 * Math.pow((ny - 0.34) / 0.66, 1.08);
   });
 
   return {
-    id: 'tilt-shift-pier',
-    label: 'Tilt-Shift Pier',
+    id: 'harbor-pier',
+    label: 'Harbor Pier',
     aspect: '16:10',
     focusX: 0.49,
     focusY: 0.41,
@@ -366,85 +438,94 @@ function paintDioramaScene() {
   };
 }
 
-function paintBotanicalMacroScene() {
+function paintMacroLeafScene() {
   const w = 640;
   const h = 800;
   const color = makeCanvas(w, h);
   const c = color.getContext('2d');
 
-  // Deep mossy forest canopy background
   const bg = c.createRadialGradient(w * 0.42, h * 0.34, 40, w * 0.5, h * 0.5, h * 0.72);
-  bg.addColorStop(0, '#2a4a38');
-  bg.addColorStop(0.55, '#182f25');
-  bg.addColorStop(1, '#0c1814');
+  bg.addColorStop(0, '#2a4d38');
+  bg.addColorStop(0.55, '#152c22');
+  bg.addColorStop(1, '#0b1612');
   c.fillStyle = bg;
   c.fillRect(0, 0, w, h);
 
-  // Sun-speck highlight dots behind canopy
   const specks = [
     [94, 146, 9], [186, 114, 7], [488, 138, 10], [568, 224, 8],
     [130, 294, 8], [520, 342, 7], [78, 430, 6], [566, 466, 8],
     [252, 168, 6], [408, 198, 7],
   ];
   for (const [sx, sy, sr] of specks) {
-    paintBokehLamp(c, sx, sy, sr, '#f2ffd9', 'rgba(170, 232, 130, 0.7)');
+    paintBokehLamp(c, sx, sy, sr, '#f2ffd9', 'rgba(162, 232, 128, 0.72)');
   }
 
-  // Stem & midground focal flower petals
-  c.strokeStyle = '#3d6e4c';
-  c.lineWidth = 10;
+  c.save();
+  c.translate(w * 0.5, h * 0.48);
+  c.rotate(-0.18);
+  const lg = c.createLinearGradient(-120, -210, 120, 220);
+  lg.addColorStop(0, '#4d9a5c');
+  lg.addColorStop(0.5, '#2e7242');
+  lg.addColorStop(1, '#1a492c');
+  c.fillStyle = lg;
   c.beginPath();
-  c.moveTo(w * 0.5, h);
-  c.quadraticCurveTo(w * 0.47, 560, w * 0.5, 420);
-  c.stroke();
-
-  for (let i = 0; i < 6; i++) {
-    const ang = (i / 6) * Math.PI * 2 + 0.2;
-    c.save();
-    c.translate(w * 0.5, 370);
-    c.rotate(ang);
-    const pg = c.createLinearGradient(0, -14, 0, -140);
-    pg.addColorStop(0, '#ffd485');
-    pg.addColorStop(0.28, '#f7f3ea');
-    pg.addColorStop(1, '#e6dcd4');
-    c.fillStyle = pg;
-    c.beginPath();
-    c.ellipse(0, -76, 38, 68, 0, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
-  }
-
-  // Bright central stamen + crisp dewdrop highlights
-  c.fillStyle = '#e59d34';
-  c.beginPath();
-  c.arc(w * 0.5, 370, 32, 0, Math.PI * 2);
+  c.moveTo(0, -210);
+  c.bezierCurveTo(165, -90, 148, 115, 0, 210);
+  c.bezierCurveTo(-148, 115, -165, -90, 0, -210);
+  c.closePath();
   c.fill();
-  for (const [dx, dy, dr] of [[w * 0.46, 336, 7], [w * 0.55, 392, 6], [w * 0.43, 392, 5.5]]) {
-    c.fillStyle = '#ffffff';
+
+  c.strokeStyle = 'rgba(202, 240, 178, 0.55)';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.moveTo(0, -198);
+  c.lineTo(0, 200);
+  c.stroke();
+  c.lineWidth = 1.6;
+  for (let i = -140; i <= 130; i += 34) {
+    const span = 110 - Math.abs(i) * 0.48;
     c.beginPath();
-    c.arc(dx, dy, dr, 0, Math.PI * 2);
-    c.fill();
+    c.moveTo(0, i);
+    c.quadraticCurveTo(span * 0.55, i - 14, span, i - 36);
+    c.moveTo(0, i);
+    c.quadraticCurveTo(-span * 0.55, i - 14, -span, i - 36);
+    c.stroke();
   }
 
-  // Near-field foreground translucent leaf frame (depth ~0.93)
-  c.fillStyle = '#2e5d40';
+  const beads = [[-36, -54, 18], [46, 18, 22], [-18, 84, 14], [24, -104, 11]];
+  for (const [bx, by, br] of beads) {
+    c.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    c.beginPath();
+    c.ellipse(bx + 4, by + 6, br * 0.95, br * 0.85, 0, 0, Math.PI * 2);
+    c.fill();
+    const bgBead = c.createRadialGradient(bx - br * 0.35, by - br * 0.35, 1, bx, by, br);
+    bgBead.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    bgBead.addColorStop(0.28, 'rgba(186, 240, 210, 0.52)');
+    bgBead.addColorStop(0.85, 'rgba(42, 92, 62, 0.45)');
+    bgBead.addColorStop(1, 'rgba(220, 255, 232, 0.72)');
+    c.fillStyle = bgBead;
+    c.beginPath();
+    c.arc(bx, by, br, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+
+  c.fillStyle = '#255036';
   c.beginPath();
   c.moveTo(w + 10, h + 10);
-  c.quadraticCurveTo(470, 566, 388, 646);
+  c.quadraticCurveTo(468, 566, 388, 648);
   c.quadraticCurveTo(436, 760, 420, h + 10);
   c.closePath();
   c.fill();
 
   const depthSrc = writeDepthGrid(160, 200, (nx, ny) => {
     let z = 0.09 + 0.04 * ny;
-    // Central flower disc
-    const fx = (nx - 0.5) / 0.25;
-    const fy = (ny - 0.462) / 0.21;
+    const fx = (nx - 0.5) / 0.26;
+    const fy = (ny - 0.48) / 0.27;
     const fr2 = fx * fx + fy * fy;
     if (fr2 < 1) {
-      z = Math.max(z, 0.58 + 0.09 * Math.sqrt(1 - fr2));
+      z = Math.max(z, 0.59 + 0.08 * Math.sqrt(1 - fr2));
     }
-    // Foreground right lower leaf
     const lx = (nx - 0.96) / 0.36;
     const ly = (ny - 0.94) / 0.26;
     if (lx * lx + ly * ly < 1) {
@@ -454,13 +535,13 @@ function paintBotanicalMacroScene() {
   });
 
   return {
-    id: 'botanical-macro',
-    label: 'Dewdrop Macro',
+    id: 'macro-leaf',
+    label: 'Macro Leaf',
     aspect: '4:5',
-    focusX: 0.5,
-    focusY: 0.46,
+    focusX: 0.50,
+    focusY: 0.48,
     aperture: 1.8,
-    highlightBoost: 0.65,
+    highlightBoost: 0.7,
     src: color.toDataURL('image/png'),
     depthSrc,
   };
@@ -468,8 +549,8 @@ function paintBotanicalMacroScene() {
 
 export function createOfflineSamples() {
   return [
-    paintNightPortraitScene(),
-    paintDioramaScene(),
-    paintBotanicalMacroScene(),
+    paintNightLensScene(),
+    paintHarborPierScene(),
+    paintMacroLeafScene(),
   ];
 }

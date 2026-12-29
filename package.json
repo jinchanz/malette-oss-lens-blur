@@ -23,8 +23,10 @@
       "default": "./dist/optical-lens-blur.js"
     },
     "./math": {
+      "types": "./dist/optical-lens-blur.d.ts",
       "import": "./src/math.js"
-    }
+    },
+    "./dist/*": "./dist/*"
   },
   "files": [
     "dist",

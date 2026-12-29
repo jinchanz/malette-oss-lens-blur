@@ -81,20 +81,24 @@ async function measurePatches(page) {
           count++;
         }
       }
-      return { meanGrad: gradSum / Math.max(1, count), meanLuma: lumaSum / Math.max(1, count) };
+      return {
+        meanGrad: gradSum / Math.max(1, count),
+        meanLuma: lumaSum / Math.max(1, count),
+        normSharp: (gradSum / Math.max(1, count)) / Math.max(10, lumaSum / Math.max(1, count)),
+      };
     };
 
     return {
-      subject: patchStats(0.41, 0.31, 0.63, 0.45),
-      bgWindows: patchStats(0.14, 0.27, 0.26, 0.45),
-      bgLamp: patchStats(0.06, 0.14, 0.22, 0.25),
-      leftSplit: patchStats(0.10, 0.16, 0.28, 0.42),
-      rightSplit: patchStats(0.72, 0.16, 0.90, 0.42),
+      subject: patchStats(0.28, 0.45, 0.72, 0.69),
+      bgWindows: patchStats(0.04, 0.26, 0.20, 0.42),
+      bgLamp: patchStats(0.04, 0.11, 0.24, 0.24),
+      leftSplit: patchStats(0.04, 0.26, 0.20, 0.42),
+      rightSplit: patchStats(0.84, 0.24, 0.98, 0.42),
     };
   });
 }
 
-async function runGate4Checks(page, label) {
+async function runLayoutAndA11yChecks(page, label, isDesktop) {
   const result = await page.evaluate(() => {
     const parseRgb = (str) => {
       const m = String(str || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
@@ -149,6 +153,14 @@ async function runGate4Checks(page, label) {
       }
     }
 
+    const footerRect = document.querySelector('footer.site-footer')?.getBoundingClientRect();
+    const boostInput = document.querySelector('#boost-input');
+    const boostOutVal = document.querySelector('#boost-out')?.textContent?.trim();
+    const splitModeEl = document.querySelector('#viewer');
+    const sliderSyncOk =
+      boostInput && boostOutVal === `${boostInput.value}%` &&
+      Math.round((splitModeEl?.highlightBoost ?? 0) * 100) === Number(boostInput.value);
+
     return {
       overflow,
       headerSticky: Boolean(hStyle && hStyle.position === 'sticky'),
@@ -156,10 +168,12 @@ async function runGate4Checks(page, label) {
       headerHeight: hRect ? hRect.height : 0,
       viewerTop: viewerRect ? viewerRect.top : 9999,
       viewerBottom: viewerRect ? viewerRect.bottom : 9999,
+      footerBottom: footerRect ? footerRect.bottom : 9999,
       viewportHeight: window.innerHeight,
       bannedTags: document.querySelectorAll('select, details').length,
       smallButtons,
       lowContrast,
+      sliderSyncOk,
     };
   });
 
@@ -168,6 +182,10 @@ async function runGate4Checks(page, label) {
   assert.equal(result.headerOpaque, true, `${label}: header must be opaque`);
   assert.ok(result.headerHeight <= 60, `${label}: single-row header height <= 60px, got ${result.headerHeight}`);
   assert.ok(result.viewerTop < result.viewportHeight * 0.65, `${label}: interactive stage must be visible above the fold`);
+  if (isDesktop) {
+    assert.ok(result.footerBottom <= result.viewportHeight + 1, `${label}: footer must fit above 900px fold, got ${result.footerBottom}`);
+  }
+  assert.equal(result.sliderSyncOk, true, `${label}: Highlight Boost slider thumb must match readout`);
   assert.equal(result.bannedTags, 0, `${label}: zero <select>/<details> allowed`);
   assert.deepEqual(result.smallButtons, [], `${label}: undersized targets=${result.smallButtons.join(',')}`);
   assert.deepEqual(result.lowContrast, [], `${label}: lowContrast=${result.lowContrast.join(',')}`);
@@ -211,7 +229,7 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
 
   const label = `${viewport.width}x${viewport.height}-${colorScheme}`;
   assert.equal(await page.locator('html').getAttribute('data-theme'), colorScheme);
-  await runGate4Checks(page, label);
+  await runLayoutAndA11yChecks(page, label, viewport.width >= 1024);
 
   if (CAPTURE_DIR) {
     await page.screenshot({ path: path.join(CAPTURE_DIR, `${label}.png`), fullPage: false });
@@ -258,7 +276,7 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
           }),
         );
 
-      fire('pointerdown', bx + bw * 0.52, by + bh * 0.37);
+      fire('pointerdown', bx + bw * 0.50, by + bh * 0.58);
       Element.prototype.getBoundingClientRect = function patchedRect() {
         moveRectCalls++;
         return origRect.call(this);
@@ -266,13 +284,13 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
       try {
         for (let i = 1; i <= 6; i++) {
           const t = i / 6;
-          fire('pointermove', bx + bw * (0.52 - t * 0.33), by + bh * (0.37 - t * 0.03));
+          fire('pointermove', bx + bw * (0.50 - t * 0.36), by + bh * (0.58 - t * 0.24));
         }
       } finally {
         Element.prototype.getBoundingClientRect = origRect;
       }
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      fire('pointerup', bx + bw * 0.19, by + bh * 0.34);
+      fire('pointerup', bx + bw * 0.14, by + bh * 0.34);
       el.removeEventListener('focuschange', onFocus);
 
       return {
@@ -291,11 +309,11 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
 
   const bgFocused = await measurePatches(page);
   assert.ok(
-    bgFocused.bgWindows.meanGrad > subjectFocused.bgWindows.meanGrad * 1.2,
-    `${label}: background windows must sharpen after refocus (${subjectFocused.bgWindows.meanGrad.toFixed(2)} -> ${bgFocused.bgWindows.meanGrad.toFixed(2)})`,
+    bgFocused.bgWindows.normSharp > subjectFocused.bgWindows.normSharp * 1.4,
+    `${label}: background windows must sharpen after refocus (normSharp ${subjectFocused.bgWindows.normSharp.toFixed(3)} -> ${bgFocused.bgWindows.normSharp.toFixed(3)})`,
   );
   assert.ok(
-    bgFocused.subject.meanGrad < subjectFocused.subject.meanGrad * 0.85,
+    bgFocused.subject.meanGrad < subjectFocused.subject.meanGrad * 0.75,
     `${label}: midground subject must soften when refocused to far plane (${subjectFocused.subject.meanGrad.toFixed(2)} -> ${bgFocused.subject.meanGrad.toFixed(2)})`,
   );
 
@@ -322,6 +340,14 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
       highBoost.bgLamp.meanLuma > lowBoost.bgLamp.meanLuma + 2,
       `highlight-boost must lift defocused point-light bokeh (${lowBoost.bgLamp.meanLuma.toFixed(2)} -> ${highBoost.bgLamp.meanLuma.toFixed(2)})`,
     );
+    const boostSynced = await page.evaluate(() => ({
+      inputVal: document.querySelector('#boost-input').value,
+      fillPct: document.querySelector('#boost-input').style.getPropertyValue('--fill-pct'),
+      outText: document.querySelector('#boost-out').textContent,
+    }));
+    assert.equal(boostSynced.inputVal, '150');
+    assert.equal(boostSynced.fillPct, '100.0%');
+    assert.equal(boostSynced.outText, '150%');
 
     // Split compare mode shows crisp original left vs blurred right
     await page.click('#toggle-split');
@@ -329,13 +355,8 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
     await page.waitForTimeout(60);
     const splitStats = await measurePatches(page);
     assert.ok(
-      splitStats.bgWindows.meanGrad > subjectFocused.bgWindows.meanGrad * 1.15,
-      `split left side must remain crisp original (splitBg=${splitStats.bgWindows.meanGrad.toFixed(2)}, blurredBg=${subjectFocused.bgWindows.meanGrad.toFixed(2)})`,
-    );
-    assert.ok(
-      splitStats.bgWindows.meanGrad > splitStats.rightSplit.meanGrad * 1.15 ||
-        Math.abs(splitStats.bgWindows.meanGrad - subjectFocused.bgWindows.meanGrad) > 4,
-      `split left original must visibly differ from blurred background`,
+      splitStats.leftSplit.normSharp > splitStats.rightSplit.normSharp * 1.4,
+      `split left original must stay crisp vs blurred right bokeh (left=${splitStats.leftSplit.normSharp.toFixed(3)}, right=${splitStats.rightSplit.normSharp.toFixed(3)})`,
     );
     if (CAPTURE_DIR) {
       await page.screenshot({ path: path.join(CAPTURE_DIR, '1440x900-split-compare.png'), fullPage: false });
@@ -438,6 +459,54 @@ async function verifyViewportAndTheme(viewport, colorScheme, extended) {
         return st.contextLost === false && st.renderer === 'webgl';
       });
     }
+
+    // Regression checks: matching-attr focus setter, offscreen exportBlob FBO restore, and custom depth persistence
+    const redTeamRegressions = await page.evaluate(async () => {
+      const el = document.querySelector('#viewer');
+      const glCanvas = el.shadowRoot.querySelector('canvas.main-canvas');
+
+      // 1) focusX setter matching attribute still updates state after setFocusPoint
+      el.setAttribute('focus-x', '0.5000');
+      el.setFocusPoint(0.20, 0.25);
+      el.focusX = 0.50;
+      const focusAfterMatchAttr = el.focusX;
+
+      // 2) setDepthData persists across async src decode when depth-src is omitted
+      const probe = document.createElement('canvas');
+      probe.width = 160;
+      probe.height = 200;
+      const pctx = probe.getContext('2d');
+      pctx.fillStyle = '#446688';
+      pctx.fillRect(0, 0, 160, 200);
+      const customSrc = probe.toDataURL('image/png');
+      const rawDepth = new Float32Array(32 * 40);
+      rawDepth.fill(0.42);
+      const tmp = document.createElement('optical-lens-blur');
+      tmp.style.cssText = 'position:fixed;top:-2000px;width:160px;height:200px;';
+      document.body.appendChild(tmp);
+      const readyP = new Promise((r) => tmp.addEventListener('lens-blur-ready', (e) => r(e.detail), { once: true }));
+      tmp.src = customSrc;
+      tmp.setDepthData(rawDepth, 32, 40);
+      const readyDetail = await readyP;
+      tmp.remove();
+
+      // 3) Offscreen exportBlob restores preview canvas dimensions in finally
+      document.body.style.paddingTop = '3200px';
+      window.scrollTo(0, 0);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const blob = await el.exportBlob('image/png');
+      const restoredW = glCanvas.width;
+      const restoredH = glCanvas.height;
+      document.body.style.paddingTop = '';
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      return { focusAfterMatchAttr, customDepthMode: readyDetail.depthMode, blobSize: blob.size, restoredW, restoredH, previewW: el.getState().previewWidth, previewH: el.getState().previewHeight };
+    });
+    assert.equal(redTeamRegressions.focusAfterMatchAttr, 0.5);
+    assert.equal(redTeamRegressions.customDepthMode, 'depth-map');
+    assert.ok(redTeamRegressions.blobSize > 1000);
+    assert.equal(redTeamRegressions.restoredW, redTeamRegressions.previewW);
+    assert.equal(redTeamRegressions.restoredH, redTeamRegressions.previewH);
 
     // Explicit renderer-2d layered Canvas 2D blur check
     const fallback2d = await page.evaluate(async () => {

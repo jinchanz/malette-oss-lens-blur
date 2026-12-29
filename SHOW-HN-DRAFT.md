@@ -11,7 +11,7 @@ Hey HN,
 
 Most browser depth-of-field widgets look fine until you put an out-of-focus object in front of a sharp subject or shoot bright night streetlamps. A single-pass gather blur in sRGB space tends to produce two giveaways immediately: a gray "sticker halo" trapped inside the defocused foreground silhouette, and dim polka-dot stippling on point highlights.
 
-I pulled the dual-pass WebGL1 optical bokeh pipeline behind https://malette.app/lens-blur/ into a standalone, zero-dependency, MIT-licensed Custom Element (`<optical-lens-blur>`, ~14.3 KB gzipped minified) that drops straight into plain HTML:
+I pulled the dual-pass WebGL1 optical bokeh pipeline behind https://malette.app/lens-blur/ into a standalone, zero-dependency, MIT-licensed Custom Element (`<optical-lens-blur>`, ~14.5 KB gzipped minified) that drops straight into plain HTML:
 
 ```html
 <script type="module" src="./dist/optical-lens-blur.min.js"></script>
