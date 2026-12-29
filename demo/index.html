@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>&lt;optical-lens-blur&gt; — Dual-Pass WebGL1 Bokeh &amp; Touch Refocus</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2310131b'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23f6c667' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%237cb4ff'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.dataset.theme = prefersLight ? 'light' : 'dark';
+    })();
+  </script>
+  <link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">&lt;optical-lens-blur&gt;</span>
+        <span class="brand-meta">MIT · &lt;15 KB gz</span>
+      </div>
+      <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle light and dark theme">Theme</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <h1>Optical Bokeh &amp; Touch Refocus</h1>
+      <p class="lead">Tap or drag on the photo to pull focus across foreground, subject, and distant lights. Zero dependencies, offline.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="stage-card" aria-label="Interactive bokeh preview stage">
+        <div class="status-strip">
+          <span id="status-focus">Focus: Subject 68% · f/1.8</span>
+          <span id="status-renderer">webgl1</span>
+        </div>
+
+        <div class="viewer-shell">
+          <optical-lens-blur
+            id="viewer"
+            focus-x="0.52"
+            focus-y="0.37"
+            aperture="1.8"
+            highlight-boost="0.75"
+            aspect="4:5"
+            show-reticle
+            alt="Interactive optical lens blur photo. Tap, drag, or use arrow keys to refocus."
+          ></optical-lens-blur>
+        </div>
+
+        <div class="scene-row" id="scene-buttons" role="group" aria-label="Offline sample scenes"></div>
+      </section>
+
+      <section class="controls-card" aria-label="Optical controls">
+        <div class="control-block">
+          <div class="label-row">
+            <label for="aperture-input">Aperture</label>
+            <output id="aperture-out" for="aperture-input">f/1.8</output>
+          </div>
+          <input id="aperture-input" type="range" min="1.2" max="11" step="0.1" value="1.8">
+        </div>
+
+        <div class="control-block">
+          <div class="label-row">
+            <label for="boost-input">Highlight Boost</label>
+            <output id="boost-out" for="boost-input">75%</output>
+          </div>
+          <input id="boost-input" type="range" min="0" max="150" step="5" value="75">
+        </div>
+
+        <div class="control-block">
+          <div class="btn-grid">
+            <button type="button" id="toggle-split" aria-pressed="false">A/B Split</button>
+            <button type="button" id="toggle-fallback" aria-pressed="false">Analytic Depth</button>
+          </div>
+        </div>
+
+        <div class="control-block" id="split-pos-group" hidden>
+          <div class="label-row">
+            <label for="split-pos-input">Split Divider</label>
+            <output id="split-pos-out" for="split-pos-input">50%</output>
+          </div>
+          <input id="split-pos-input" type="range" min="15" max="85" step="1" value="50">
+        </div>
+
+        <div class="control-block">
+          <div class="upload-grid">
+            <label class="file-btn">
+              <strong>Load Photo</strong>
+              <input id="upload-color" type="file" accept="image/*">
+            </label>
+            <label class="file-btn">
+              <strong>Load Depth</strong>
+              <input id="upload-depth" type="file" accept="image/*">
+            </label>
+          </div>
+        </div>
+
+        <div class="control-block action-row">
+          <button type="button" id="export-btn" class="primary-btn">Export PNG</button>
+          <button type="button" id="reset-focus-btn">Reset Focus</button>
+        </div>
+
+        <div class="control-block">
+          <div class="label-row">
+            <span>HTML Embed</span>
+            <button type="button" id="copy-snippet" class="compact-btn">Copy</button>
+          </div>
+          <pre class="snippet-box" id="snippet"></pre>
+        </div>
+
+        <p class="export-note" id="export-note" role="status" hidden></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>MIT License · Dual-pass WebGL1 bokeh with Canvas 2D fallback · 0 network requests</span>
+    <span class="footer-links">
+      <a href="https://malette.app/lens-blur/" target="_blank" rel="noopener noreferrer">Full Neural Depth App</a>
+      <a href="https://malette.app/relight/" target="_blank" rel="noopener noreferrer">&lt;relight-portrait&gt;</a>
+      <a href="https://malette.app/3d-photo/" target="_blank" rel="noopener noreferrer">&lt;depth-parallax-photo&gt;</a>
+    </span>
+  </footer>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

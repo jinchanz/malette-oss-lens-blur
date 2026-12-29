@@ -1,0 +1,60 @@
+{
+  "name": "optical-lens-blur",
+  "version": "0.1.0",
+  "description": "Zero-dependency MIT WebGL1 dual-pass <optical-lens-blur> Web Component for real-time optical bokeh, linear gamma 2.2 specular highlight discs, foreground occluder separation, and 60fps touch drag-to-refocus — Airplane Mode offline with no cloud upload (<15 KB gzip).",
+  "license": "MIT",
+  "author": "Malette",
+  "homepage": "https://malette.app/lens-blur/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jinchanz/malette-oss-lens-blur.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jinchanz/malette-oss-lens-blur/issues"
+  },
+  "type": "module",
+  "main": "./dist/optical-lens-blur.js",
+  "module": "./dist/optical-lens-blur.js",
+  "types": "./dist/optical-lens-blur.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/optical-lens-blur.d.ts",
+      "import": "./src/index.js",
+      "default": "./dist/optical-lens-blur.js"
+    },
+    "./math": {
+      "import": "./src/math.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.playwright.mjs",
+    "demo": "node scripts/serve-demo.mjs"
+  },
+  "keywords": [
+    "webgl",
+    "webgl1",
+    "bokeh",
+    "lens-blur",
+    "depth-of-field",
+    "shallow-dof",
+    "circle-of-confusion",
+    "vogel-spiral",
+    "web-components",
+    "custom-element",
+    "client-side",
+    "offline-first",
+    "no-cloud-upload",
+    "zero-dependency"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
